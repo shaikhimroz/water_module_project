@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Water Treatment Facility Control Center</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/three@0.156.1/build/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+    tailwind.config = {
+        theme: {
+            extend: {
+                fontFamily: {
+                    'orbitron': ['Orbitron', 'monospace'],
+                    'mono': ['JetBrains Mono', 'monospace']
+                },
+                colors: {
+                    'cyber-blue': '#00FFFF',
+                    'electric-blue': '#0099FF',
+                    'neon-orange': '#FF6600',
+                    'neon-amber': '#FFAA00',
+                    'space-dark': '#0A0A0F',
+                    'dark-navy': '#141420',
+                    'neon-green': '#00FF88',
+                    'cyber-purple': '#AA00FF'
+                },
+                animation: {
+                    'glow-pulse': 'glowPulse 2s ease-in-out infinite alternate',
+                    'data-flow': 'dataFlow 3s linear infinite',
+                    'rotate-3d': 'rotate3d 10s linear infinite',
+                    'float': 'float 3s ease-in-out infinite'
+                }
+            }
+        }
+    };
+    </script>
+    
+    <style>
+        @keyframes glowPulse {
+            0% { box-shadow: 0 0 20px rgba(0, 255, 255, 0.5); }
+            100% { box-shadow: 0 0 40px rgba(0, 255, 255, 0.8), 0 0 60px rgba(0, 255, 255, 0.3); }
+        }
+        
+        @keyframes dataFlow {
+            0% { transform: translateX(-100%); opacity: 0; }
+            50% { opacity: 1; }
+            100% { transform: translateX(100%); opacity: 0; }
+        }
+        
+        @keyframes rotate3d {
+            0% { transform: perspective(1000px) rotateY(0deg); }
+            100% { transform: perspective(1000px) rotateY(360deg); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .glass-morphism {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        
+        .holographic {
+            background: linear-gradient(135deg, rgba(0, 255, 255, 0.1) 0%, rgba(170, 0, 255, 0.1) 100%);
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(0, 255, 255, 0.3);
+        }
+        
+        .text-glow {
+            text-shadow: 0 0 10px currentColor, 0 0 20px currentColor, 0 0 30px currentColor;
+        }
+        
+        .hex-shape {
+            clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+        }
+        
+        .progress-ring {
+            transform: rotate(-90deg);
+        }
+        
+        .data-particle {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #00FFFF;
+            border-radius: 50%;
+            animation: dataFlow 3s linear infinite;
+        }
+        
+        body {
+            background: radial-gradient(circle at 20% 80%, rgba(0, 255, 255, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(255, 102, 0, 0.1) 0%, transparent 50%);
+            background-color: #0A0A0F;
+            overflow: hidden;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 100%;
+            min-height: 200px;
+        }
+        
+        .status-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            animation: glow-pulse 2s ease-in-out infinite alternate;
+        }
+        
+        .facility-marker {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .facility-marker:hover {
+            transform: scale(1.5);
+            z-index: 10;
+        }
+        
+        .gauge-needle {
+            transform-origin: bottom center;
+            transition: transform 2s ease-in-out;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen font-orbitron text-white overflow-hidden">
+    <!-- Background Particles -->
+    <div class="fixed inset-0 pointer-events-none">
+        <div class="absolute inset-0" id="particles-bg"></div>
+    </div>
+
+    <!-- Main Grid Container -->
+    <div class="h-screen p-4 grid grid-cols-12 grid-rows-6 gap-4">
+        
+        <!-- Header Control Panel -->
+        <div class="col-span-12 row-span-1 glass-morphism rounded-lg p-4 flex items-center justify-between relative overflow-hidden">
+            <div class="data-particle" style="top: 50%; animation-delay: 0s;"></div>
+            <div class="data-particle" style="top: 30%; animation-delay: 1s;"></div>
+            <div class="data-particle" style="top: 70%; animation-delay: 2s;"></div>
+            
+            <div class="flex items-center space-x-6">
+                <div class="text-2xl font-bold text-cyber-blue text-glow">
+                    <i class="fas fa-water mr-2"></i>AQUA-TECH CONTROL CENTER
+                </div>
+                <div class="text-sm text-neon-green">
+                    <span data-bind="timestamp">2024-01-15 14:23:47 UTC</span>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-4">
+                <div class="flex items-center space-x-2">
+                    <div class="w-3 h-3 bg-neon-green rounded-full animate-glow-pulse"></div>
+                    <span class="text-sm">SYSTEM OPERATIONAL</span>
+                </div>
+                <div class="text-sm text-neon-amber">
+                    <i class="fas fa-shield-alt mr-1"></i>SECURITY: ACTIVE
+                </div>
+            </div>
+        </div>
+
+        <!-- Facility Status Grid (Left Side) -->
+        <div class="col-span-3 row-span-5 grid grid-cols-2 gap-2">
+            <!-- @MAP: facilities.map(facility => ( -->
+            <!-- Facility Card 1 - Mumbai Plant -->
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-green" data-bind="facility.status"></div>
+                <div class="text-xs text-cyber-blue mb-2">MUMBAI</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#00FFFF" stroke-width="2" 
+                                stroke-dasharray="78.5" stroke-dashoffset="15.7" class="animate-glow-pulse"/>
+                    </svg>
+                    <div class="text-xs mt-1" data-bind="facility.production">2,847 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-green" data-bind="facility.efficiency">94%</div>
+                </div>
+            </div>
+
+            <!-- Facility Card 2 - Delhi Plant -->
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-orange" data-bind="facility.status"></div>
+                <div class="text-xs text-cyber-blue mb-2">DELHI</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#FF6600" stroke-width="2" 
+                                stroke-dasharray="62.8" stroke-dashoffset="31.4" class="animate-glow-pulse"/>
+                    </svg>
+                    <div class="text-xs mt-1" data-bind="facility.production">1,923 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-orange" data-bind="facility.efficiency">76%</div>
+                </div>
+            </div>
+
+            <!-- Facility Card 3 - Chennai Plant -->
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-green" data-bind="facility.status"></div>
+                <div class="text-xs text-cyber-blue mb-2">CHENNAI</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#00FFFF" stroke-width="2" 
+                                stroke-dasharray="73.3" stroke-dashoffset="20.9" class="animate-glow-pulse"/>
+                    </svg>
+                    <div class="text-xs mt-1" data-bind="facility.production">2,456 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-green" data-bind="facility.efficiency">89%</div>
+                </div>
+            </div>
+
+            <!-- Facility Card 4 - Kolkata Plant -->
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-red-500" data-bind="facility.status"></div>
+                <div class="text-xs text-cyber-blue mb-2">KOLKATA</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#FF0000" stroke-width="2" 
+                                stroke-dasharray="31.4" stroke-dashoffset="47.1" class="animate-glow-pulse"/>
+                    </svg>
+                    <div class="text-xs mt-1" data-bind="facility.production">856 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-red-500" data-bind="facility.efficiency">32%</div>
+                </div>
+            </div>
+
+            <!-- Facility Cards 5-10 (remaining facilities) -->
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-green"></div>
+                <div class="text-xs text-cyber-blue mb-2">BANGALORE</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#00FFFF" stroke-width="2" 
+                                stroke-dasharray="70.65" stroke-dashoffset="23.55"/>
+                    </svg>
+                    <div class="text-xs mt-1">2,234 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-green">87%</div>
+                </div>
+            </div>
+
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-green"></div>
+                <div class="text-xs text-cyber-blue mb-2">HYDERABAD</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#00FFFF" stroke-width="2" 
+                                stroke-dasharray="75.4" stroke-dashoffset="18.85"/>
+                    </svg>
+                    <div class="text-xs mt-1">2,678 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-green">91%</div>
+                </div>
+            </div>
+
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-amber"></div>
+                <div class="text-xs text-cyber-blue mb-2">PUNE</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#FFAA00" stroke-width="2" 
+                                stroke-dasharray="58.9" stroke-dashoffset="35.34"/>
+                    </svg>
+                    <div class="text-xs mt-1">1,756 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-amber">68%</div>
+                </div>
+            </div>
+
+            <div class="holographic rounded-lg p-3 relative group hover:scale-105 transition-all duration-300" data-mock="true">
+                <div class="status-indicator bg-neon-green"></div>
+                <div class="text-xs text-cyber-blue mb-2">AHMEDABAD</div>
+                <div class="text-center">
+                    <svg class="w-16 h-16 mx-auto progress-ring" viewBox="0 0 40 40">
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="2"/>
+                        <circle cx="20" cy="20" r="15" fill="none" stroke="#00FFFF" stroke-width="2" 
+                                stroke-dasharray="68.9" stroke-dashoffset="25.1"/>
+                    </svg>
+                    <div class="text-xs mt-1">2,112 m³</div>
+                </div>
+                <div class="text-xs text-center mt-2">
+                    <div class="text-neon-green">85%</div>
+                </div>
+            </div>
+
+            <div class="col-span-2 holographic rounded-lg p-3 relative">
+                <div class="text-xs text-cyber-blue mb-2">NETWORK STATUS</div>
+                <div class="grid grid-cols-4 gap-2">
+                    <div class="text-center">
+                        <div class="text-lg text-neon-green text-glow">8</div>
+                        <div class="text-xs">ONLINE</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-lg text-neon-amber text-glow">1</div>
+                        <div class="text-xs">WARNING</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-lg text-red-500 text-glow">1</div>
+                        <div class="text-xs">OFFLINE</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-lg text-cyber-blue text-glow">92%</div>
+                        <div class="text-xs">UPTIME</div>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_MAP )) -->
+        </div>
+
+        <!-- Interactive World Map (Center) -->
+        <div class="col-span-5 row-span-3 holographic rounded-lg p-4 relative overflow-hidden">
+            <div class="text-sm text-cyber-blue mb-2 text-glow">GLOBAL FACILITY NETWORK</div>
+            <!-- Mock world map with markers -->
+            <!-- Large industrial control room with multiple monitors showing water treatment facility data -->
+            <img src="https://pixabay.com/get/geba3155d335e490e0611b629f403a28e2a0c144f70bb304865af18bd227c3763f8507fa576e3995f1e8a757a11c2af720e0808de0177c4a530acc43fd72c42a2_1280.jpg" 
+                 alt="Industrial control room with monitoring systems" 
+                 class="absolute inset-4 w-full h-5/6 object-cover rounded opacity-20"/>
+            
+            <!-- Facility Markers Overlay -->
+            <div class="absolute inset-4 w-full h-5/6">
+                <!-- Mumbai Marker -->
+                <div class="facility-marker bg-neon-green" style="top: 65%; left: 72%; animation: glow-pulse 2s ease-in-out infinite alternate;"
+                     data-facility="mumbai" data-status="operational"></div>
+                <!-- Delhi Marker -->
+                <div class="facility-marker bg-neon-orange" style="top: 55%; left: 70%; animation: glow-pulse 2s ease-in-out infinite alternate;"
+                     data-facility="delhi" data-status="warning"></div>
+                <!-- Chennai Marker -->
+                <div class="facility-marker bg-neon-green" style="top: 75%; left: 75%; animation: glow-pulse 2s ease-in-out infinite alternate;"
+                     data-facility="chennai" data-status="operational"></div>
+                <!-- Kolkata Marker -->
+                <div class="facility-marker bg-red-500" style="top: 62%; left: 78%; animation: glow-pulse 2s ease-in-out infinite alternate;"
+                     data-facility="kolkata" data-status="offline"></div>
+                <!-- Additional markers for other facilities -->
+                <div class="facility-marker bg-neon-green" style="top: 70%; left: 72%; animation: glow-pulse 2s ease-in-out infinite alternate;"></div>
+                <div class="facility-marker bg-neon-green" style="top: 68%; left: 74%; animation: glow-pulse 2s ease-in-out infinite alternate;"></div>
+                <div class="facility-marker bg-neon-amber" style="top: 67%; left: 69%; animation: glow-pulse 2s ease-in-out infinite alternate;"></div>
+                <div class="facility-marker bg-neon-green" style="top: 59%; left: 67%; animation: glow-pulse 2s ease-in-out infinite alternate;"></div>
+            </div>
+            
+            <!-- Data Flow Lines -->
+            <svg class="absolute inset-0 w-full h-full pointer-events-none">
+                <defs>
+                    <filter id="glow">
+                        <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+                        <feMerge> 
+                            <feMergeNode in="coloredBlur"/>
+                            <feMergeNode in="SourceGraphic"/>
+                        </feMerge>
+                    </filter>
+                </defs>
+                <line x1="20%" y1="20%" x2="80%" y2="80%" stroke="#00FFFF" stroke-width="1" opacity="0.6" filter="url(#glow)">
+                    <animate attributeName="opacity" values="0.6;1;0.6" dur="2s" repeatCount="indefinite"/>
+                </line>
+                <line x1="80%" y1="20%" x2="20%" y2="80%" stroke="#FF6600" stroke-width="1" opacity="0.4" filter="url(#glow)">
+                    <animate attributeName="opacity" values="0.4;0.8;0.4" dur="3s" repeatCount="indefinite"/>
+                </line>
+            </svg>
+        </div>
+
+        <!-- Production Metrics (Top Right) -->
+        <div class="col-span-4 row-span-2 glass-morphism rounded-lg p-4">
+            <div class="text-sm text-cyber-blue mb-3 text-glow">PRODUCTION METRICS</div>
+            <div class="grid grid-cols-3 gap-4 h-full">
+                <!-- Gauge 1: Daily Production -->
+                <div class="relative">
+                    <svg class="w-24 h-24 mx-auto" viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#00FFFF" stroke-width="8" 
+                                stroke-dasharray="235" stroke-dashoffset="70" class="animate-glow-pulse" transform="rotate(-90 60 60)"/>
+                        <text x="60" y="65" text-anchor="middle" class="text-xs fill-white font-mono">18.2K</text>
+                        <text x="60" y="78" text-anchor="middle" class="text-xs fill-cyber-blue">m³/day</text>
+                    </svg>
+                </div>
+                
+                <!-- Gauge 2: Energy Efficiency -->
+                <div class="relative">
+                    <svg class="w-24 h-24 mx-auto" viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#00FF88" stroke-width="8" 
+                                stroke-dasharray="218" stroke-dashoffset="87" class="animate-glow-pulse" transform="rotate(-90 60 60)"/>
+                        <text x="60" y="65" text-anchor="middle" class="text-xs fill-white font-mono">2.4</text>
+                        <text x="60" y="78" text-anchor="middle" class="text-xs fill-neon-green">kWh/m³</text>
+                    </svg>
+                </div>
+                
+                <!-- Gauge 3: Quality Score -->
+                <div class="relative">
+                    <svg class="w-24 h-24 mx-auto" viewBox="0 0 120 120">
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="8"/>
+                        <circle cx="60" cy="60" r="45" fill="none" stroke="#FFAA00" stroke-width="8" 
+                                stroke-dasharray="246" stroke-dashoffset="59" class="animate-glow-pulse" transform="rotate(-90 60 60)"/>
+                        <text x="60" y="65" text-anchor="middle" class="text-xs fill-white font-mono">94.7</text>
+                        <text x="60" y="78" text-anchor="middle" class="text-xs fill-neon-amber">Quality</text>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <!-- Real-time Charts Grid -->
+        <div class="col-span-4 row-span-3 grid grid-cols-2 grid-rows-2 gap-3">
+            <!-- Flow Rate Chart -->
+            <div class="holographic rounded-lg p-3 relative">
+                <div class="text-xs text-cyber-blue mb-2">FLOW RATE</div>
+                <canvas id="flowChart" class="w-full h-20"></canvas>
+            </div>
+            
+            <!-- Pressure Monitoring -->
+            <div class="holographic rounded-lg p-3 relative">
+                <div class="text-xs text-cyber-blue mb-2">PRESSURE</div>
+                <canvas id="pressureChart" class="w-full h-20"></canvas>
+            </div>
+            
+            <!-- Chemical Usage -->
+            <div class="holographic rounded-lg p-3 relative">
+                <div class="text-xs text-cyber-blue mb-2">CHEMICAL USAGE</div>
+                <div class="space-y-2">
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs">Chlorine</span>
+                        <div class="w-16 h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-neon-green animate-glow-pulse" style="width: 78%"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs">Alum</span>
+                        <div class="w-16 h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-cyber-blue animate-glow-pulse" style="width: 65%"></div>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="text-xs">pH Adj.</span>
+                        <div class="w-16 h-2 bg-gray-700 rounded-full overflow-hidden">
+                            <div class="h-full bg-neon-amber animate-glow-pulse" style="width: 42%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Compliance Status -->
+            <div class="holographic rounded-lg p-3 relative">
+                <div class="text-xs text-cyber-blue mb-2">COMPLIANCE</div>
+                <div class="text-center">
+                    <div class="text-2xl text-neon-green text-glow font-bold">97.2%</div>
+                    <div class="text-xs text-gray-400">REGULATORY</div>
+                    <div class="mt-2 flex justify-center space-x-1">
+                        <div class="w-2 h-2 bg-neon-green rounded-full animate-glow-pulse"></div>
+                        <div class="w-2 h-2 bg-neon-green rounded-full animate-glow-pulse" style="animation-delay: 0.5s;"></div>
+                        <div class="w-2 h-2 bg-neon-green rounded-full animate-glow-pulse" style="animation-delay: 1s;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Analytics Panel -->
+        <div class="col-span-9 row-span-2 grid grid-cols-4 gap-4">
+            <!-- Energy Consumption -->
+            <div class="holographic rounded-lg p-4 relative">
+                <div class="text-sm text-cyber-blue mb-3 text-glow">ENERGY BREAKDOWN</div>
+                <canvas id="energyDonut" class="w-full h-24"></canvas>
+            </div>
+            
+            <!-- Water Quality Trends -->
+            <div class="holographic rounded-lg p-4 relative">
+                <div class="text-sm text-cyber-blue mb-3 text-glow">QUALITY TRENDS</div>
+                <canvas id="qualityLine" class="w-full h-24"></canvas>
+            </div>
+            
+            <!-- Maintenance Schedule -->
+            <div class="holographic rounded-lg p-4 relative">
+                <div class="text-sm text-cyber-blue mb-3 text-glow">MAINTENANCE</div>
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs">RO Membrane</div>
+                        <div class="text-xs text-neon-amber">Due 3d</div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs">Pump Service</div>
+                        <div class="text-xs text-neon-green">OK</div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs">Filter Change</div>
+                        <div class="text-xs text-red-500">Overdue</div>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="text-xs">Calibration</div>
+                        <div class="text-xs text-neon-green">OK</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Alert Summary -->
+            <div class="holographic rounded-lg p-4 relative">
+                <div class="text-sm text-cyber-blue mb-3 text-glow">ACTIVE ALERTS</div>
+                <div class="space-y-2">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-red-500 rounded-full animate-glow-pulse"></div>
+                        <div class="text-xs">Kolkata Offline</div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-neon-amber rounded-full animate-glow-pulse"></div>
+                        <div class="text-xs">Delhi High Pressure</div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2 h-2 bg-neon-amber rounded-full animate-glow-pulse"></div>
+                        <div class="text-xs">Pune Maintenance Due</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Initialize Charts
+        (function() {
+            // Chart.js configurations for futuristic styling
+            Chart.defaults.color = '#ffffff';
+            Chart.defaults.borderColor = 'rgba(255,255,255,0.1)';
+            
+            // Flow Rate Chart
+            const flowCtx = document.getElementById('flowChart').getContext('2d');
+            new Chart(flowCtx, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                    datasets: [{
+                        data: [2200, 2400, 2800, 3100, 2900, 2600],
+                        borderColor: '#00FFFF',
+                        backgroundColor: 'rgba(0, 255, 255, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#00FFFF',
+                        pointBorderColor: '#ffffff',
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    },
+                    elements: {
+                        point: { radius: 3 }
+                    }
+                }
+            });
+
+            // Pressure Chart
+            const pressureCtx = document.getElementById('pressureChart').getContext('2d');
+            new Chart(pressureCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['P1', 'P2', 'P3', 'P4', 'P5'],
+                    datasets: [{
+                        data: [4.2, 3.8, 4.5, 4.1, 3.9],
+                        backgroundColor: ['#00FFFF', '#00FF88', '#FFAA00', '#00FFFF', '#00FF88'],
+                        borderColor: ['#ffffff', '#ffffff', '#ffffff', '#ffffff', '#ffffff'],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    }
+                }
+            });
+
+            // Energy Donut Chart
+            const energyCtx = document.getElementById('energyDonut').getContext('2d');
+            new Chart(energyCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Pumps', 'RO', 'Lighting', 'Control'],
+                    datasets: [{
+                        data: [45, 35, 12, 8],
+                        backgroundColor: ['#00FFFF', '#00FF88', '#FFAA00', '#AA00FF'],
+                        borderColor: '#0A0A0F',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { 
+                        legend: { 
+                            display: true,
+                            position: 'bottom',
+                            labels: { 
+                                font: { size: 9 },
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Quality Line Chart
+            const qualityCtx = document.getElementById('qualityLine').getContext('2d');
+            new Chart(qualityCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        data: [94, 95, 93, 96, 94, 97, 95],
+                        borderColor: '#00FF88',
+                        backgroundColor: 'rgba(0, 255, 136, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#00FF88'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { display: false },
+                        y: { display: false }
+                    }
+                }
+            });
+
+            // Add particle background animation
+            function createParticles() {
+                const particlesContainer = document.getElementById('particles-bg');
+                for (let i = 0; i < 50; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'absolute w-1 h-1 bg-cyber-blue rounded-full opacity-30';
+                    particle.style.left = Math.random() * 100 + '%';
+                    particle.style.top = Math.random() * 100 + '%';
+                    particle.style.animationDelay = Math.random() * 3 + 's';
+                    particle.style.animation = 'float 3s ease-in-out infinite';
+                    particlesContainer.appendChild(particle);
+                }
+            }
+
+            // Add facility marker click handlers
+            document.querySelectorAll('.facility-marker').forEach(marker => {
+                marker.addEventListener('click', function() {
+                    const facility = this.dataset.facility;
+                    // TODO: Implement facility detail navigation
+                    console.log('Navigating to facility:', facility);
+                });
+                
+                marker.addEventListener('mouseenter', function() {
+                    // Create tooltip
+                    const tooltip = document.createElement('div');
+                    tooltip.className = 'absolute bg-space-dark border border-cyber-blue rounded px-2 py-1 text-xs z-20 pointer-events-none';
+                    tooltip.style.left = '50%';
+                    tooltip.style.top = '-30px';
+                    tooltip.style.transform = 'translateX(-50%)';
+                    tooltip.textContent = this.dataset.facility?.toUpperCase() || 'FACILITY';
+                    this.appendChild(tooltip);
+                });
+                
+                marker.addEventListener('mouseleave', function() {
+                    const tooltip = this.querySelector('div');
+                    if (tooltip) tooltip.remove();
+                });
+            });
+
+            // Initialize particles
+            createParticles();
+
+            // Real-time data simulation
+            setInterval(() => {
+                // TODO: Replace with real WebSocket data
+                const statusIndicators = document.querySelectorAll('.status-indicator');
+                statusIndicators.forEach(indicator => {
+                    if (Math.random() > 0.95) {
+                        indicator.style.animationDuration = (1 + Math.random()) + 's';
+                    }
+                });
+            }, 2000);
+
+        })();
+    </script>
+</body>
+</html>
